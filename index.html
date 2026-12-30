@@ -5,36 +5,97 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PS Manager</title>
 <style>
-body{font-family:Arial;background:#111;color:#fff;text-align:center;padding:20px}
-.card{background:#222;border-radius:15px;padding:20px;margin:15px auto;max-width:400px}
-.time{font-size:42px;margin:10px}
-.money{font-size:28px;color:#4caf50}
-button{font-size:20px;padding:12px 25px;margin:5px;border:0;border-radius:10px;cursor:pointer}
-.start{background:#4caf50;color:#fff}.stop{background:#f44336;color:#fff}
-select,input{font-size:18px;padding:8px;border-radius:8px}
+*{box-sizing:border-box}
+body{font-family:Arial;background:radial-gradient(circle at top,#1e3a8a,#020617 70%);color:#fff;text-align:center;padding:18px;min-height:100vh;margin:0}
+h1{font-size:38px;margin:8px 0 2px;letter-spacing:1px}
+h1 span{color:#00d4ff}
+.sub{color:#94a3b8;margin-bottom:16px}
+.price{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);display:inline-block;padding:10px 22px;border-radius:50px;font-weight:bold;margin-bottom:8px}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:24px;margin:18px auto;max-width:430px;box-shadow:0 18px 40px rgba(0,0,0,.55)}
+.card.on{border-color:#00ff88;box-shadow:0 0 30px rgba(0,255,136,.35)}
+.top{display:flex;justify-content:space-between;align-items:center}
+h2{margin:0;font-size:27px}
+.badge{padding:7px 14px;border-radius:50px;background:#334155;color:#cbd5e1;font-size:14px;font-weight:bold}
+.on .badge{background:#00ff88;color:#000}
+.open{margin-top:16px;background:rgba(0,0,0,.35);border-radius:16px;padding:12px;color:#e2e8f0;font-size:18px}
+.open b{color:#00d4ff;font-size:21px}
+.time{font-size:54px;font-weight:bold;letter-spacing:3px;margin:16px 0 4px;font-variant-numeric:tabular-nums}
+.label{color:#94a3b8;font-size:14px}
+.money{font-size:38px;color:#ffd700;font-weight:bold;margin:14px}
+button{font-size:22px;font-weight:bold;padding:16px;margin:10px 0 0;border:0;border-radius:50px;cursor:pointer;width:100%}
+.start{background:linear-gradient(90deg,#00c853,#00ff88);color:#000}
+.stop{background:linear-gradient(90deg,#dc2626,#ff5252);color:#fff}
+select{font-size:19px;padding:12px 20px;border-radius:50px;border:0;background:#fff;font-weight:bold;width:100%;margin-top:14px}
 </style>
 </head>
 <body>
-<h1>🎮 PS Manager</h1>
-<p>سعر الساعة فردي <input id="single" type="number" value="30" style="width:70px">
-مالتي <input id="multi" type="number" value="50" style="width:70px"></p>
+<h1>🎮 PS <span>MANAGER</span></h1>
+<div class="sub">نظام إدارة أجهزة البلايستيشن</div>
+<div class="price">👤 فردي: 40 جنيه &nbsp;|&nbsp; 👥 مالتي: 80 جنيه</div>
 <div id="app"></div>
+
 <script>
-let devices=[{name:"جهاز 1",start:null,elapsed:0,mode:"single"},{name:"جهاز 2",start:null,elapsed:0,mode:"single"}];
+let rates={single:40,multi:80};
+let devices=[
+{name:"جهاز 1",start:null,mode:"single"},
+{name:"جهاز 2",start:null,mode:"single"}
+];
+
+function clock(t){
+return new Date(t).toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit"});
+}
+
 function render(){
 document.getElementById("app").innerHTML=devices.map((d,i)=>`
-<div class="card"><h2>${d.name}</h2>
+<div class="card ${d.start?'on':''}">
+<div class="top"><h2>🕹️ ${d.name}</h2><div class="badge">${d.start?'● شغال':'○ فاضي'}</div></div>
+
+<div class="open">${d.start?`⏰ فتح الساعة: <b>${clock(d.start)}</b>`:`⏰ لسه مفتحش`}</div>
+
 <select onchange="devices[${i}].mode=this.value" ${d.start?'disabled':''}>
-<option value="single" ${d.mode=='single'?'selected':''}>فردي</option>
-<option value="multi" ${d.mode=='multi'?'selected':''}>مالتي</option></select>
+<option value="single" ${d.mode=='single'?'selected':''}>👤 فردي - 40 جنيه / ساعة</option>
+<option value="multi" ${d.mode=='multi'?'selected':''}>👥 مالتي - 80 جنيه / ساعة</option>
+</select>
+
 <div class="time" id="t${i}">00:00:00</div>
+<div class="label">الوقت اللي لعبه</div>
 <div class="money" id="m${i}">0 جنيه</div>
-${d.start?`<button class="stop" onclick="stop(${i})">إنهاء وحساب</button>`:`<button class="start" onclick="start(${i})">بدء</button>`}
+
+${d.start
+?`<button class="stop" onclick="stop(${i})">⏹ إنهاء وحساب</button>`
+:`<button class="start" onclick="start(${i})">▶ بدء اللعب</button>`}
 </div>`).join("");
 }
-function start(i){devices[i].start=Date.now();devices[i].elapsed=0;render()}
-function stop(i){let d=devices[i];let mins=Math.ceil((Date.now()-d.start)/60000);let rate=+document.getElementById(d.mode).value;alert(d.name+"\nالوقت: "+mins+" دقيقة\nالحساب: "+Math.ceil(mins/60*rate)+" جنيه");d.start=null;render()}
-setInterval(()=>{devices.forEach((d,i)=>{if(!d.start)return;let s=Math.floor((Date.now()-d.start)/1000);let h=String(Math.floor(s/3600)).padStart(2,"0"),m=String(Math.floor(s%3600/60)).padStart(2,"0"),sec=String(s%60).padStart(2,"0");let t=document.getElementById("t"+i),mo=document.getElementById("m"+i);if(t)t.textContent=`${h}:${m}:${sec}`;if(mo)mo.textContent=Math.ceil(s/3600*(+document.getElementById(d.mode).value))+" جنيه"})},1000);
+
+function start(i){devices[i].start=Date.now();render()}
+
+function stop(i){
+let d=devices[i];
+let mins=Math.max(1,Math.ceil((Date.now()-d.start)/60000));
+let total=Math.ceil(mins/60*rates[d.mode]);
+alert("🧾 فاتورة "+d.name+
+"\n\n⏰ فتح: "+clock(d.start)+
+"\n⏰ قفل: "+clock(Date.now())+
+"\n👥 النوع: "+(d.mode=='single'?'فردي':'مالتي')+
+"\n⏱ الوقت: "+mins+" دقيقة"+
+"\n\n💰 الحساب: "+total+" جنيه");
+d.start=null;render();
+}
+
+setInterval(()=>{
+devices.forEach((d,i)=>{
+if(!d.start)return;
+let s=Math.floor((Date.now()-d.start)/1000);
+let h=String(Math.floor(s/3600)).padStart(2,"0");
+let m=String(Math.floor(s%3600/60)).padStart(2,"0");
+let sec=String(s%60).padStart(2,"0");
+let t=document.getElementById("t"+i);
+let mo=document.getElementById("m"+i);
+if(t)t.textContent=h+":"+m+":"+sec;
+if(mo)mo.textContent=Math.ceil(s/3600*rates[d.mode])+" جنيه";
+});
+},1000);
+
 render();
 </script>
 </body>
